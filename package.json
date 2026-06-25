@@ -11,8 +11,11 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.105.0",
+    "@google/genai": "^2.10.0",
+    "@google/generative-ai": "^0.24.1",
     "framer-motion": "^12.41.0",
     "lucide-react": "^1.21.0",
+    "mcp-remote": "^0.1.38",
     "react": "^19.2.7",
     "react-dom": "^19.2.7"
   },
