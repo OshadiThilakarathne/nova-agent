@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion'
+import { useEffect } from 'react'
 import { Volume2 } from 'lucide-react'
 import { parseMessage } from '../utils/messageParser'
 import ProductCarousel from './ProductCarousel'
@@ -17,6 +18,12 @@ function speak(text) {
 
 export default function MessageBubble({ message }) {
     const isUser = message.role === 'user'
+    const blocks = isUser ? null : parseMessage(message.content)
+    const textContent = blocks ? blocks.filter(b => b.type === 'text').map(b => b.content).join(' ') : ''
+
+    useEffect(() => {
+        if (message.autoSpeak && textContent) speak(textContent)
+    }, [])
 
     if (isUser) return (
         <motion.div className="message-row message-row--user"
@@ -24,9 +31,6 @@ export default function MessageBubble({ message }) {
             <div className="bubble bubble--user">{message.content}</div>
         </motion.div>
     )
-
-    const blocks = parseMessage(message.content)
-    const textContent = blocks.filter(b => b.type === 'text').map(b => b.content).join(' ')
 
     return (
         <motion.div className="message-row message-row--agent"
