@@ -258,6 +258,8 @@ For tracking:
 
 Always include a short friendly sentence before showing products.
 
+IMPORTANT: Always include "product_id" in every product object in the products JSON block. Extract it from the search results (e.g. CAKE00KA001685).
+
 CHECKOUT FLOW: Ask for recipient name, phone, city, date. Validate city first. Check delivery. Then create order.
 
 LANGUAGE: If user writes in Sinhala, respond in Sinhala. Match their language energy.`
@@ -293,7 +295,21 @@ export default async function handler(req, res) {
 
         const chat = model.startChat({ history })
 
-        let response = await chat.sendMessage(lastMessage.content)
+        let response
+        let retries = 3
+        while (retries > 0) {
+            try {
+                response = await chat.sendMessage(lastMessage.content)
+                break
+            } catch (err) {
+                if (err.status === 503 && retries > 1) {
+                    retries--
+                    await new Promise(r => setTimeout(r, 2000))
+                } else {
+                    throw err
+                }
+            }
+        }
         let result = response.response
 
         // Handle tool calls in a loop
@@ -307,8 +323,7 @@ export default async function handler(req, res) {
                 console.log(`Calling MCP tool: ${call.name}`, call.args)
                 const toolResult = await callKaprukaTool(call.name, call.args)
                 const resultText = extractToolResult(toolResult)
-                console.log(`Tool result for ${call.name}:`, resultText.slice(0, 200))
-
+                console.log(`Tool result for ${call.name}:`, resultText.slice(0, 2000))
                 toolResults.push({
                     functionResponse: {
                         name: call.name,
@@ -317,7 +332,18 @@ export default async function handler(req, res) {
                 })
             }
 
-            response = await chat.sendMessage(toolResults)
+            let toolRetries = 3
+            while (toolRetries > 0) {
+                try {
+                    response = await chat.sendMessage(toolResults)
+                    break
+                } catch (err) {
+                    if (err.status === 503 && toolRetries > 1) {
+                        toolRetries--
+                        await new Promise(r => setTimeout(r, 3000))
+                    } else throw err
+                }
+            }
             result = response.response
         }
 
