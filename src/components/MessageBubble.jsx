@@ -1,56 +1,50 @@
 import { motion } from 'framer-motion'
+import { Volume2 } from 'lucide-react'
 import { parseMessage } from '../utils/messageParser'
 import ProductCarousel from './ProductCarousel'
 import ProductCard from './ProductCard'
 import CheckoutCard from './CheckoutCard'
 import OrderTracker from './OrderTracker'
 
+function speak(text) {
+    window.speechSynthesis.cancel()
+    const utterance = new SpeechSynthesisUtterance(text)
+    utterance.rate = 1.05
+    utterance.pitch = 1
+    utterance.lang = 'en-US'
+    window.speechSynthesis.speak(utterance)
+}
+
 export default function MessageBubble({ message }) {
     const isUser = message.role === 'user'
 
-    if (isUser) {
-        return (
-            <motion.div
-                className="message-row message-row--user"
-                initial={{ opacity: 0, x: 12 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.2 }}
-            >
-                <div className="bubble bubble--user">{message.content}</div>
-            </motion.div>
-        )
-    }
+    if (isUser) return (
+        <motion.div className="message-row message-row--user"
+            initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.2 }}>
+            <div className="bubble bubble--user">{message.content}</div>
+        </motion.div>
+    )
 
     const blocks = parseMessage(message.content)
+    const textContent = blocks.filter(b => b.type === 'text').map(b => b.content).join(' ')
 
     return (
-        <motion.div
-            className="message-row message-row--agent"
-            initial={{ opacity: 0, x: -12 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.2 }}
-        >
+        <motion.div className="message-row message-row--agent"
+            initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.2 }}>
             <div className="agent-message-group">
                 {blocks.map((block, i) => {
-                    if (block.type === 'text') {
-                        return (
-                            <div key={i} className="bubble bubble--agent">
-                                {block.content}
-                            </div>
-                        )
-                    }
-                    if (block.type === 'products') {
-                        return <ProductCarousel key={i} products={block.content} />
-                    }
-                    if (block.type === 'product') {
-                        return <ProductCard key={i} product={block.content} large />
-                    }
-                    if (block.type === 'checkout') {
-                        return <CheckoutCard key={i} data={block.content} />
-                    }
-                    if (block.type === 'tracking') {
-                        return <OrderTracker key={i} data={block.content} />
-                    }
+                    if (block.type === 'text') return (
+                        <div key={i} className="bubble bubble--agent bubble--with-voice">
+                            <span>{block.content}</span>
+                            <button className="voice-btn" onClick={() => speak(block.content)} title="Read aloud">
+                                <Volume2 size={13} />
+                            </button>
+                        </div>
+                    )
+                    if (block.type === 'products') return <ProductCarousel key={i} products={block.content} />
+                    if (block.type === 'product') return <ProductCard key={i} product={block.content} large />
+                    if (block.type === 'checkout') return <CheckoutCard key={i} data={block.content} />
+                    if (block.type === 'tracking') return <OrderTracker key={i} data={block.content} />
                     return null
                 })}
             </div>

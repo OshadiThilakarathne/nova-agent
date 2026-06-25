@@ -592,3 +592,25 @@ body,
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Voice */
+.bubble--with-voice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.voice-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 2px;
+  flex-shrink: 0;
+  margin-top: 3px;
+  transition: color 0.15s;
+}
+
+.voice-btn:hover {
+  color: var(--accent-orange);
+}
