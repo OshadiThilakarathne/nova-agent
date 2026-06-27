@@ -1,87 +1,55 @@
 import { useState, useCallback } from 'react'
 
-const WELCOME_MESSAGE = {
+const WELCOME = {
     role: 'assistant',
-    content: `ආයුබෝවන්! 👋 I'm Kade, your Kapruka shopping assistant.
-
-What are you looking for today? I can help you find gifts, cakes, electronics, groceries — anything on Kapruka. Or just tell me the occasion and I'll suggest something.`,
+    content: `ආයුබෝවන්! 👋 I'm Kade, your Kapruka shopping assistant. What are you looking for today? I can help with gifts, cakes, electronics, groceries — anything on Kapruka.`,
     id: 'welcome',
 }
 
+function speakText(text) {
+    window.speechSynthesis.cancel()
+    const utterance = new SpeechSynthesisUtterance(text)
+    utterance.rate = 1.05
+    utterance.pitch = 1
+    utterance.lang = 'en-US'
+    window.speechSynthesis.speak(utterance)
+}
+
 export function useChat() {
-    const [messages, setMessages] = useState([WELCOME_MESSAGE])
+    const [messages, setMessages] = useState([WELCOME])
     const [isLoading, setIsLoading] = useState(false)
-    const [error, setError] = useState(null)
 
-    const sendMessage = useCallback(
-        async (text) => {
-            if (!text.trim() || isLoading) return
+    const sendMessage = useCallback(async (text, autoSpeak = false) => {
+        if (!text.trim() || isLoading) return
+        const userMsg = { role: 'user', content: text.trim(), id: `u-${Date.now()}` }
+        setMessages(prev => [...prev, userMsg])
+        setIsLoading(true)
+        const history = [...messages, userMsg].map(({ role, content }) => ({ role, content }))
 
-            setError(null)
+        try {
+            const res = await fetch('/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ messages: history }),
+            })
+            const data = await res.json()
+            setMessages(prev => [...prev, {
+                role: 'assistant',
+                content: data.message,
+                id: `a-${Date.now()}`,
+                autoSpeak,
+            }])
+        } catch {
+            setMessages(prev => [...prev, {
+                role: 'assistant',
+                content: 'Sorry, something went wrong. Please try again.',
+                id: `e-${Date.now()}`,
+            }])
+        } finally {
+            setIsLoading(false)
+        }
+    }, [messages, isLoading])
 
-            const userMessage = {
-                role: 'user',
-                content: text.trim(),
-                id: `user-${Date.now()}`,
-            }
-
-            setMessages((prev) => [...prev, userMessage])
-            setIsLoading(true)
-
-            // Build the history to send to the API
-            // Remove the local `id` field — the Anthropic API doesn't want it
-            const history = [...messages, userMessage].map(({ role, content }) => ({
-                role,
-                content,
-            }))
-
-            try {
-                const response = await fetch('/api/chat', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ messages: history }),
-                })
-
-                if (!response.ok) {
-                    throw new Error(`API error: ${response.status}`)
-                }
-
-                const data = await response.json()
-
-                if (data.error) {
-                    throw new Error(data.error)
-                }
-
-                setMessages((prev) => [
-                    ...prev,
-                    {
-                        role: 'assistant',
-                        content: data.message,
-                        id: `assistant-${Date.now()}`,
-                    },
-                ])
-            } catch (err) {
-                console.error('Chat error:', err)
-                setError('Something went wrong. Please try again.')
-                setMessages((prev) => [
-                    ...prev,
-                    {
-                        role: 'assistant',
-                        content: 'Sorry, I ran into a problem. Give it another try.',
-                        id: `error-${Date.now()}`,
-                    },
-                ])
-            } finally {
-                setIsLoading(false)
-            }
-        },
-        [messages, isLoading]
-    )
-
-    const clearChat = useCallback(() => {
-        setMessages([WELCOME_MESSAGE])
-        setError(null)
-    }, [])
-
-    return { messages, sendMessage, isLoading, error, clearChat }
+    const clearChat = useCallback(() => setMessages([WELCOME]), [])
+    return { messages, sendMessage, isLoading, clearChat }
 }

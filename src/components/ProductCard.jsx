@@ -1,15 +1,22 @@
 import { ExternalLink, ShoppingCart } from 'lucide-react'
 
+function proxyImage(url) {
+    if (!url) return null
+    return `/api/image?url=${encodeURIComponent(url)}`
+}
+
 export default function ProductCard({ product, large = false }) {
     const price = product.price
         ? `Rs. ${Number(product.price).toLocaleString('en-LK')}`
         : null
 
-    const imageUrl =
+    const rawImage =
         product.image_url ||
         product.images?.[0] ||
         product.image ||
         null
+
+    const imageUrl = proxyImage(rawImage)
 
     return (
         <div className={`product-card ${large ? 'product-card--large' : ''}`}>
@@ -20,12 +27,18 @@ export default function ProductCard({ product, large = false }) {
                         alt={product.name}
                         className="product-card__image"
                         loading="lazy"
+                        onError={(e) => {
+                            e.target.style.display = 'none'
+                            e.target.nextSibling.style.display = 'flex'
+                        }}
                     />
-                ) : (
-                    <div className="product-card__image-placeholder">
-                        <ShoppingCart size={24} color="var(--text-muted)" />
-                    </div>
-                )}
+                ) : null}
+                <div
+                    className="product-card__image-placeholder"
+                    style={{ display: imageUrl ? 'none' : 'flex' }}
+                >
+                    <ShoppingCart size={24} color="var(--text-muted)" />
+                </div>
                 {product.in_stock === false && (
                     <span className="product-card__badge">Out of stock</span>
                 )}
