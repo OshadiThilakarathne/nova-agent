@@ -280,11 +280,12 @@ export default async function handler(req, res) {
             systemInstruction: SYSTEM_PROMPT,
             tools,
         })
-
-        const allMessages = messages.slice(0, -1).map((msg) => ({
-            role: msg.role === 'assistant' ? 'model' : 'user',
-            parts: [{ text: msg.content }],
-        }))
+        const allMessages = messages.slice(0, -1)
+            .filter((msg) => msg.content && msg.content.trim())
+            .map((msg) => ({
+                role: msg.role === 'assistant' ? 'model' : 'user',
+                parts: [{ text: msg.content }],
+            }))
 
         // Gemini requires history to start with a user message
         const firstUserIndex = allMessages.findIndex((m) => m.role === 'user')
@@ -316,21 +317,21 @@ export default async function handler(req, res) {
         while (result.functionCalls() && result.functionCalls().length > 0 && maxIterations > 0) {
             maxIterations--
             const functionCalls = result.functionCalls()
-            const toolResults = []
 
-            for (const call of functionCalls) {
-                console.log(`Calling MCP tool: ${call.name}`, call.args)
-                const toolResult = await callKaprukaTool(call.name, call.args)
-                const resultText = extractToolResult(toolResult)
-                console.log(`Tool result for ${call.name}:`, resultText.slice(0, 2000))
-                toolResults.push({
-                    functionResponse: {
-                        name: call.name,
-                        response: { result: resultText },
-                    },
+            const toolResults = await Promise.all(
+                functionCalls.map(async (call) => {
+                    console.log(`Calling MCP tool: ${call.name}`, call.args)
+                    const toolResult = await callKaprukaTool(call.name, call.args)
+                    const resultText = extractToolResult(toolResult)
+                    console.log(`Tool result for ${call.name}:`, resultText.slice(0, 200))
+                    return {
+                        functionResponse: {
+                            name: call.name,
+                            response: { result: resultText },
+                        },
+                    }
                 })
-            }
-
+            )
             let toolRetries = 3
             while (toolRetries > 0) {
                 try {
