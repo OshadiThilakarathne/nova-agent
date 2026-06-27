@@ -14,7 +14,7 @@ export default function ProductCard({ product, large = false }) {
         product.image_url ||
         product.images?.[0] ||
         product.image ||
-        (product.product_id ? `https://cdn.kapruka.com/images/products/${product.product_id}.jpg` : null)
+        null
 
     const imageUrl = proxyImage(rawImage)
 
