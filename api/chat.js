@@ -272,8 +272,9 @@ CHECKOUT FLOW (follow this exactly):
 
 3. Collect what you don't already have (never ask twice):
    - recipient_name
-   - recipient_phone  
+   - recipient_phone
    - delivery_city (skip if user already said it)
+   - delivery_address (street address for delivery)
    - delivery_date (skip if user already said it)
 
 4. Validate city: call kapruka_list_delivery_cities
@@ -290,7 +291,7 @@ The recipient format is:
 {"name": "Recipient Name", "phone": "0771234567"}
 
 The delivery format is:
-{"city": "Colombo", "date": "2026-06-30"}
+{"city": "Colombo 01", "date": "2026-06-30", "address": "No. 1, Main Street, Colombo 01"}
 
 The sender format is:
 {"name": "Sender Name", "phone": "0779876543"}
