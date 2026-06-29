@@ -913,3 +913,85 @@ body,
   font-size: 0.7rem;
   color: #475569;
 }
+
+/* ── VISUAL POLISH ── */
+
+/* Gradient background on chat area */
+.messages-area {
+  background:
+    radial-gradient(ellipse 80% 40% at 50% 0%, rgba(249, 115, 22, 0.06) 0%, transparent 60%),
+    var(--bg-base);
+}
+
+/* Header gets a subtle glow under the avatar */
+.agent-avatar {
+  background: linear-gradient(135deg, #f97316, #ea580c);
+  box-shadow: 0 0 20px rgba(249, 115, 22, 0.4), 0 0 40px rgba(249, 115, 22, 0.15);
+}
+
+/* Agent name gets a slight gradient */
+.agent-name {
+  background: linear-gradient(90deg, #f0f4f8, #f97316);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* User bubble gets a gradient instead of flat orange */
+.bubble--user {
+  background: linear-gradient(135deg, #f97316, #ea580c);
+  box-shadow: 0 2px 12px rgba(249, 115, 22, 0.25);
+}
+
+/* Agent bubble gets a very subtle left border accent */
+.bubble--agent {
+  border-left: 2px solid rgba(249, 115, 22, 0.2);
+}
+
+/* Pay button pulses to draw attention */
+.pay-btn {
+  animation: payPulse 2.5s ease-in-out infinite;
+  box-shadow: 0 0 20px rgba(249, 115, 22, 0.4);
+}
+
+@keyframes payPulse {
+
+  0%,
+  100% {
+    box-shadow: 0 0 20px rgba(249, 115, 22, 0.4);
+  }
+
+  50% {
+    box-shadow: 0 0 32px rgba(249, 115, 22, 0.7);
+  }
+}
+
+/* Checkout card gets a stronger glow */
+.checkout-card {
+  box-shadow: 0 0 40px rgba(249, 115, 22, 0.12), 0 4px 24px rgba(0, 0, 0, 0.4);
+}
+
+/* Product card hover is more dramatic */
+.product-card:hover {
+  border-color: rgba(249, 115, 22, 0.5);
+  box-shadow: 0 4px 24px rgba(249, 115, 22, 0.12);
+  transform: translateY(-3px);
+}
+
+/* Input area gradient top edge */
+.input-area {
+  background: linear-gradient(to bottom, transparent, var(--bg-surface) 20%);
+  border-top: 1px solid rgba(249, 115, 22, 0.1);
+}
+
+/* Input focus ring is more visible */
+.chat-input:focus {
+  border-color: rgba(249, 115, 22, 0.6);
+  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.08);
+}
+
+/* Prompt chips get a subtle icon glow */
+.prompt-chip:hover {
+  box-shadow: 0 2px 12px rgba(249, 115, 22, 0.15);
+  transform: translateY(-1px);
+}
