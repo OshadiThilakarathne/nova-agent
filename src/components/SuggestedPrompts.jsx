@@ -1,10 +1,10 @@
 import { motion } from 'framer-motion'
 
 const PROMPTS = [
-    { label: '🎂 Birthday cakes', text: 'Show me birthday cakes under Rs. 6000' },
-    { label: '🌸 Flower bouquets', text: 'What flower bouquets do you have?' },
-    { label: '📱 Phones', text: 'Show me smartphones under Rs. 50000' },
-    { label: '🎁 Gift ideas', text: "I need a gift for my mother's birthday, budget Rs. 5000" },
+    { label: '🎂 Birthday cakes' },
+    { label: '🌸 Flower bouquets' },
+    { label: '📱 Phones' },
+    { label: '🎁 Gift ideas' },
 ]
 
 export default function SuggestedPrompts({ onSelect }) {
@@ -16,7 +16,7 @@ export default function SuggestedPrompts({ onSelect }) {
                     <motion.button
                         key={i}
                         className="prompt-chip"
-                        onClick={() => onSelect(prompt.text)}
+                        onClick={() => onSelect(prompt.label.replace(/^\S+\s/, ''))}
                         initial={{ opacity: 0, y: 8 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: i * 0.07, duration: 0.2 }}
