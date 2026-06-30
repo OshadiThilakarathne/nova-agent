@@ -367,7 +367,7 @@ export default async function handler(req, res) {
         }
         let result = response.response
 
-        let maxIterations = 5
+        let maxIterations = 8
         while (result.functionCalls() && result.functionCalls().length > 0 && maxIterations > 0) {
             maxIterations--
             const functionCalls = result.functionCalls()
