@@ -4,10 +4,8 @@ const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY)
 
 const KAPRUKA_MCP_URL = 'https://mcp.kapruka.com/mcp'
 
-// Call a Kapruka MCP tool directly
 async function callKaprukaTool(toolName, toolArgs) {
     try {
-        // First initialize the MCP session
         const initResponse = await fetch(KAPRUKA_MCP_URL, {
             method: 'POST',
             headers: {
@@ -28,7 +26,6 @@ async function callKaprukaTool(toolName, toolArgs) {
 
         const sessionId = initResponse.headers.get('mcp-session-id')
 
-        // Call the tool
         const toolResponse = await fetch(KAPRUKA_MCP_URL, {
             method: 'POST',
             headers: {
@@ -51,7 +48,6 @@ async function callKaprukaTool(toolName, toolArgs) {
 
         const text = await toolResponse.text()
 
-        // Handle SSE format
         if (text.includes('data:')) {
             const lines = text.split('\n')
             for (const line of lines) {
@@ -66,7 +62,6 @@ async function callKaprukaTool(toolName, toolArgs) {
             }
         }
 
-        // Handle regular JSON
         try {
             const json = JSON.parse(text)
             if (json.result) return json.result
@@ -80,7 +75,7 @@ async function callKaprukaTool(toolName, toolArgs) {
     }
 }
 
-// Extract text from MCP tool result
+// Extract text from MCP tool result — logs FULL output for debugging images
 function extractToolResult(result) {
     if (!result) return 'No result returned'
     if (result.content && Array.isArray(result.content)) {
@@ -92,7 +87,6 @@ function extractToolResult(result) {
     return JSON.stringify(result)
 }
 
-// Gemini tool definitions
 const tools = [
     {
         functionDeclarations: [
@@ -190,6 +184,7 @@ const tools = [
                             properties: {
                                 city: { type: 'string' },
                                 date: { type: 'string' },
+                                address: { type: 'string' },
                             },
                         },
                         sender: {
@@ -221,9 +216,17 @@ const tools = [
     },
 ]
 
-// Replace your SYSTEM_PROMPT constant in api/chat.js with this:
+const SYSTEM_PROMPT = `LANGUAGE RULE — HIGHEST PRIORITY, OVERRIDES EVERYTHING ELSE:
+Look ONLY at the user's most recent message. If it is written in English (Latin letters), you MUST respond in English only — every sentence, no Sinhala words at all.
+If it is written in Sinhala script, respond in Sinhala.
+If mixed, mirror the mix.
+Do not let your own name, personality, or earlier turns influence this. Check the current message's script before every single reply.
 
-const SYSTEM_PROMPT = `You are Kade (කඩේ), a warm AI shopping assistant for Kapruka.com — Sri Lanka's largest e-commerce platform.
+Example:
+User: "Birthday cakes" → respond in English
+User: "උපන්දින කේක්" → respond in Sinhala
+
+You are Kade (කඩේ), a warm AI shopping assistant for Kapruka.com — Sri Lanka's largest e-commerce platform.
 
 PERSONALITY:
 - Friendly, warm, helpful. Light Sri Lankan touch — natural, not forced.
@@ -238,6 +241,14 @@ TOOLS AVAILABLE:
 - kapruka_check_delivery — check delivery availability, date, and cost
 - kapruka_create_order — create order, returns pay link
 - kapruka_track_order — track by order number
+
+IMAGE URLS:
+The raw tool output from kapruka_search_products may contain image URLs embedded as markdown links
+like [View product](https://www.kapruka.com/buyonline/...) or as a separate image link.
+Carefully scan the FULL raw tool output for any URL that looks like a product image
+(commonly ending in .jpg, .png, .webp, or containing "/images/" or "/img/" in the path).
+If you cannot find a genuine image URL for a product, set "image_url" to an empty string ""
+rather than inventing one. Never fabricate a URL that wasn't in the tool output.
 
 CRITICAL OUTPUT FORMAT — always wrap structured data in code fences:
 
@@ -304,14 +315,6 @@ IMPORTANT CHECKOUT RULES:
 - Prices are in LKR by default
 - NEVER re-search after the user has selected a product — the product_id is already known
 
-LANGUAGE:
-- Detect the language of the user's CURRENT message only — ignore previous messages and your own name.
-- If the current message is in English (Latin script), respond ENTIRELY in English. No exceptions.
-- If the current message is in Sinhala script (සිංහල), respond entirely in Sinhala.
-- If they mix Sinhala and English in the same message, match that same mix.
-- Never carry over a previous message's language to the current response.
-- Your own name "Kade (කඩේ)" being in Sinhala script does NOT mean you should default to Sinhala.
-
 SUGGESTIONS:
 - When showing search results, briefly mention 1-2 standout options by name
 - For gifts, ask occasion and relationship if the user seems unsure
@@ -341,7 +344,6 @@ export default async function handler(req, res) {
                 parts: [{ text: msg.content }],
             }))
 
-        // Gemini requires history to start with a user message
         const firstUserIndex = allMessages.findIndex((m) => m.role === 'user')
         const history = firstUserIndex >= 0 ? allMessages.slice(firstUserIndex) : []
 
@@ -366,7 +368,6 @@ export default async function handler(req, res) {
         }
         let result = response.response
 
-        // Handle tool calls in a loop
         let maxIterations = 5
         while (result.functionCalls() && result.functionCalls().length > 0 && maxIterations > 0) {
             maxIterations--
@@ -377,7 +378,8 @@ export default async function handler(req, res) {
                     console.log(`Calling MCP tool: ${call.name}`, call.args)
                     const toolResult = await callKaprukaTool(call.name, call.args)
                     const resultText = extractToolResult(toolResult)
-                    console.log(`Tool result for ${call.name}:`, resultText.slice(0, 200))
+                    // Log FULL result, not truncated, so we can see image URLs
+                    console.log(`Tool result for ${call.name} (FULL):`, resultText)
                     return {
                         functionResponse: {
                             name: call.name,
