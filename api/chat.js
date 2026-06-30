@@ -243,13 +243,12 @@ TOOLS AVAILABLE:
 - kapruka_track_order — track by order number
 
 IMAGE URLS:
-The raw tool output from kapruka_search_products may contain image URLs embedded as markdown links
-like [View product](https://www.kapruka.com/buyonline/...) or as a separate image link.
-Carefully scan the FULL raw tool output for any URL that looks like a product image
-(commonly ending in .jpg, .png, .webp, or containing "/images/" or "/img/" in the path).
-If you cannot find a genuine image URL for a product, set "image_url" to an empty string ""
-rather than inventing one. Never fabricate a URL that wasn't in the tool output.
-
+The kapruka_search_products tool does NOT return image URLs.
+To get an image for a product, you MUST call kapruka_get_product with that product_id
+immediately after search results, for each of the top 3-4 products only (not all results, to save time).
+kapruka_get_product returns full details including an image_url field — use that exact value.
+If kapruka_get_product fails or has no image, set "image_url" to "" — never fabricate a URL.
+Do this BEFORE outputting the products block, so every product card has a real image when possible.
 CRITICAL OUTPUT FORMAT — always wrap structured data in code fences:
 
 For multiple products:
