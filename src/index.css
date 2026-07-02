@@ -111,30 +111,73 @@ body::after {
   gap: 8px;
 }
 
-.agent-avatar {
+.agent-mark {
   width: 42px;
   height: 42px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #00d4ff, #7c3aed);
-  color: white;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 900;
-  font-size: 18px;
+  flex-shrink: 0;
   position: relative;
-  box-shadow: 0 0 20px rgba(0, 212, 255, 0.4), 0 0 40px rgba(124, 58, 237, 0.2);
 }
 
-.agent-avatar::before {
-  content: '';
-  position: absolute;
-  inset: -1px;
-  border-radius: 13px;
-  background: linear-gradient(135deg, #00d4ff, #7c3aed);
-  z-index: -1;
-  opacity: 0.6;
-  filter: blur(4px);
+.agent-mark__svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 10px rgba(0, 212, 255, 0.5));
+}
+
+.agent-mark__hex {
+  fill: url(#hexGradient);
+  stroke: var(--accent-cyan);
+  stroke-width: 1;
+  transform-origin: 20px 20px;
+  animation: hexPulse 3s ease-in-out infinite;
+}
+
+@keyframes hexPulse {
+
+  0%,
+  100% {
+    stroke-opacity: 0.6;
+  }
+
+  50% {
+    stroke-opacity: 1;
+  }
+}
+
+.agent-mark__letter {
+  fill: var(--text-primary);
+  font-size: 15px;
+  font-weight: 900;
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+.agent-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.status-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-green);
+  box-shadow: 0 0 6px var(--accent-green);
+  margin-right: 5px;
+  animation: statusBlink 2s ease-in-out infinite;
+}
+
+@keyframes statusBlink {
+
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.4;
+  }
 }
 
 .agent-name {
