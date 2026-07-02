@@ -1,6 +1,6 @@
 import { useRef, useEffect, useState, useCallback } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Send, RotateCcw, Mic, MicOff } from 'lucide-react'
+import { Send, RotateCcw, Mic, MicOff, Languages } from 'lucide-react'
 import { useChat } from '../hooks/useChat'
 import MessageBubble from './MessageBubble'
 import TypingIndicator from './TypingIndicator'
@@ -11,6 +11,8 @@ export default function ChatWindow() {
     const [input, setInput] = useState('')
     const [lang, setLang] = useState('en')
     const [listening, setListening] = useState(false)
+    const [langOpen, setLangOpen] = useState(false)
+    const langRef = useRef(null)
     const bottomRef = useRef(null)
     const textareaRef = useRef(null)
     const recognitionRef = useRef(null)
@@ -48,7 +50,15 @@ export default function ChatWindow() {
             setListening(false)
             return
         }
-
+        useEffect(() => {
+            const handleClickOutside = (e) => {
+                if (langRef.current && !langRef.current.contains(e.target)) {
+                    setLangOpen(false)
+                }
+            }
+            document.addEventListener('mousedown', handleClickOutside)
+            return () => document.removeEventListener('mousedown', handleClickOutside)
+        }, [])
         const recognition = new SR()
         recognition.lang = lang === 'si' ? 'si-LK' : 'en-US'
         recognition.interimResults = false
@@ -94,27 +104,45 @@ export default function ChatWindow() {
                     </div>
                 </div>
                 <div className="chat-header__right">
-                    <div className="lang-toggle" role="group" aria-label="Language">
-                        <button
-                            className={`lang-toggle__btn ${lang === 'en' ? 'lang-toggle__btn--active' : ''}`}
-                            onClick={() => setLang('en')}
-                        >
-                            EN
-                        </button>
-                        <button
-                            className={`lang-toggle__btn ${lang === 'si' ? 'lang-toggle__btn--active' : ''}`}
-                            onClick={() => setLang('si')}
-                        >
-                            සිං
-                        </button>
-                        <div
-                            className="lang-toggle__pill"
-                            style={{ transform: `translateX(${lang === 'si' ? 100 : 0}%)` }}
-                        />
-                    </div>
                     <button className="header-btn header-btn--icon" onClick={clearChat} title="Start over">
                         <RotateCcw size={15} />
                     </button>
+                    <div className="lang-trigger-wrap" ref={langRef}>
+                        <button
+                            className={`lang-trigger ${langOpen ? 'lang-trigger--open' : ''}`}
+                            onClick={() => setLangOpen(o => !o)}
+                            title="Change language"
+                        >
+                            <Languages size={15} />
+                            <span className="lang-trigger__badge">{lang === 'en' ? 'EN' : 'සිං'}</span>
+                        </button>
+                        <AnimatePresence>
+                            {langOpen && (
+                                <motion.div
+                                    className="lang-panel"
+                                    initial={{ opacity: 0, scale: 0.9, y: -6 }}
+                                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                                    exit={{ opacity: 0, scale: 0.9, y: -6 }}
+                                    transition={{ duration: 0.15 }}
+                                    role="group"
+                                    aria-label="Language"
+                                >
+                                    <button
+                                        className={`lang-panel__btn ${lang === 'en' ? 'lang-panel__btn--active' : ''}`}
+                                        onClick={() => { setLang('en'); setLangOpen(false) }}
+                                    >
+                                        EN <span className="lang-panel__full">English</span>
+                                    </button>
+                                    <button
+                                        className={`lang-panel__btn ${lang === 'si' ? 'lang-panel__btn--active' : ''}`}
+                                        onClick={() => { setLang('si'); setLangOpen(false) }}
+                                    >
+                                        සිං <span className="lang-panel__full">සිංහල</span>
+                                    </button>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
+                    </div>
                 </div>
             </header>
 
