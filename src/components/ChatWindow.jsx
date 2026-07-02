@@ -73,6 +73,7 @@ export default function ChatWindow() {
             <header className="chat-header">
                 <div className="chat-header__left">
                     <div className="agent-mark">
+                        <div className="agent-mark__ring" />
                         <svg viewBox="0 0 40 40" className="agent-mark__svg">
                             <defs>
                                 <linearGradient id="hexGradient" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -86,8 +87,9 @@ export default function ChatWindow() {
                     </div>
                     <div className="agent-identity">
                         <h1 className="agent-name">Kade</h1>
-                        <span className="agent-tagline">
-                            <span className="status-dot" />Kapruka Shopping Assistant
+                        <span className="status-badge">
+                            <span className="status-dot" />
+                            Kapruka Shopping Assistant
                         </span>
                     </div>
                 </div>
