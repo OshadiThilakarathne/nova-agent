@@ -92,9 +92,24 @@ export default function ChatWindow() {
                     </div>
                 </div>
                 <div className="chat-header__right">
-                    <button className="header-btn" onClick={() => setLang(l => l === 'en' ? 'si' : 'en')}>
-                        {lang === 'en' ? 'සිංහල' : 'English'}
-                    </button>
+                    <div className="lang-toggle" role="group" aria-label="Language">
+                        <button
+                            className={`lang-toggle__btn ${lang === 'en' ? 'lang-toggle__btn--active' : ''}`}
+                            onClick={() => setLang('en')}
+                        >
+                            EN
+                        </button>
+                        <button
+                            className={`lang-toggle__btn ${lang === 'si' ? 'lang-toggle__btn--active' : ''}`}
+                            onClick={() => setLang('si')}
+                        >
+                            සිං
+                        </button>
+                        <div
+                            className="lang-toggle__pill"
+                            style={{ transform: `translateX(${lang === 'si' ? 100 : 0}%)` }}
+                        />
+                    </div>
                     <button className="header-btn header-btn--icon" onClick={clearChat} title="Start over">
                         <RotateCcw size={15} />
                     </button>
