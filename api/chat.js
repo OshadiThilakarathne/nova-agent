@@ -6,7 +6,7 @@ const KAPRUKA_MCP_URL = 'https://mcp.kapruka.com/mcp'
 
 async function callKaprukaTool(toolName, toolArgs) {
     try {
-        const initResponse = await fetch(KAPRUKA_MCP_URL, {
+        const toolResponse = await fetch(KAPRUKA_MCP_URL, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -15,27 +15,6 @@ async function callKaprukaTool(toolName, toolArgs) {
             body: JSON.stringify({
                 jsonrpc: '2.0',
                 id: 1,
-                method: 'initialize',
-                params: {
-                    protocolVersion: '2024-11-05',
-                    capabilities: {},
-                    clientInfo: { name: 'Nyx-agent', version: '1.0.0' },
-                },
-            }),
-        })
-
-        const sessionId = initResponse.headers.get('mcp-session-id')
-
-        const toolResponse = await fetch(KAPRUKA_MCP_URL, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json, text/event-stream',
-                ...(sessionId ? { 'mcp-session-id': sessionId } : {}),
-            },
-            body: JSON.stringify({
-                jsonrpc: '2.0',
-                id: 2,
                 method: 'tools/call',
                 params: {
                     name: toolName,
@@ -48,6 +27,7 @@ async function callKaprukaTool(toolName, toolArgs) {
 
         const text = await toolResponse.text()
 
+        // Handle SSE format
         if (text.includes('data:')) {
             const lines = text.split('\n')
             for (const line of lines) {
@@ -62,6 +42,7 @@ async function callKaprukaTool(toolName, toolArgs) {
             }
         }
 
+        // Handle regular JSON
         try {
             const json = JSON.parse(text)
             if (json.result) return json.result
