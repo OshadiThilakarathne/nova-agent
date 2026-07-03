@@ -2,7 +2,7 @@ import { useState, useCallback } from 'react'
 
 const WELCOME = {
     role: 'assistant',
-    content: `ආයුබෝවන්! 👋 I'm Kade, your Kapruka shopping assistant. What are you looking for today? I can help with gifts, cakes, electronics, groceries — anything on Kapruka.`,
+    content: `ආයුබෝවන්! 👋 I'm Nyx, your Kapruka shopping assistant. What are you looking for today? I can help with gifts, cakes, electronics, groceries — anything on Kapruka.`,
     id: 'welcome',
 }
 

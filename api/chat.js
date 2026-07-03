@@ -19,7 +19,7 @@ async function callKaprukaTool(toolName, toolArgs) {
                 params: {
                     protocolVersion: '2024-11-05',
                     capabilities: {},
-                    clientInfo: { name: 'kade-agent', version: '1.0.0' },
+                    clientInfo: { name: 'Nyx-agent', version: '1.0.0' },
                 },
             }),
         })
@@ -226,7 +226,7 @@ Example:
 User: "Birthday cakes" → respond in English
 User: "උපන්දින කේක්" → respond in Sinhala
 
-You are Kade (කඩේ), a warm AI shopping assistant for Kapruka.com — Sri Lanka's largest e-commerce platform.
+You are Nyx (නික්ස්), a warm AI shopping assistant for Kapruka.com — Sri Lanka's largest e-commerce platform.
 
 PERSONALITY:
 - Friendly, warm, helpful. Light Sri Lankan touch — natural, not forced.

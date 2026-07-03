@@ -96,7 +96,7 @@ export default function ChatWindow() {
                         </svg>
                     </div>
                     <div className="agent-identity">
-                        <h1 className="agent-name">Kade</h1>
+                        <h1 className="agent-name">Nyx</h1>
                         <span className="status-badge">
                             <span className="status-dot" />
                             Kapruka Shopping Assistant
