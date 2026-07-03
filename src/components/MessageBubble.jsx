@@ -7,13 +7,31 @@ import ProductCard from './ProductCard'
 import CheckoutCard from './CheckoutCard'
 import OrderTracker from './OrderTracker'
 
+function detectLang(text) {
+    return /[\u0D80-\u0DFF]/.test(text) ? 'si-LK' : 'en-US'
+}
+
 function speak(text) {
     window.speechSynthesis.cancel()
+    const lang = detectLang(text)
     const utterance = new SpeechSynthesisUtterance(text)
-    utterance.rate = 1.05
-    utterance.pitch = 1
-    utterance.lang = 'en-US'
+    utterance.rate = 0.95
+    utterance.pitch = 1.2
+    utterance.lang = lang
+
+    const voices = window.speechSynthesis.getVoices()
+    const femaleVoice = voices.find(v =>
+        v.lang.startsWith(lang.split('-')[0]) &&
+        /female|woman|girl|zira|samantha|moana|karen|victoria|fiona/i.test(v.name)
+    ) || voices.find(v => v.lang.startsWith(lang.split('-')[0]))
+
+    if (femaleVoice) utterance.voice = femaleVoice
     window.speechSynthesis.speak(utterance)
+}
+
+if (typeof window !== 'undefined') {
+    window.speechSynthesis.getVoices()
+    window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices()
 }
 
 export default function MessageBubble({ message }) {
