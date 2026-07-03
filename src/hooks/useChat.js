@@ -2,7 +2,7 @@ import { useState, useCallback } from 'react'
 
 const WELCOME = {
     role: 'assistant',
-    content: `ආයුබෝවන්! 👋 I'm Nyx, your Kapruka shopping assistant. What are you looking for today? I can help with gifts, cakes, electronics, groceries — anything on Kapruka.`,
+    content: `ආයුබෝවන්! 👋 I'm Nyx, your Kapruka shopping assistant. What are you looking for today?`,
     id: 'welcome',
 }
 
@@ -33,12 +33,17 @@ export function useChat() {
                 body: JSON.stringify({ messages: history }),
             })
             const data = await res.json()
-            setMessages(prev => [...prev, {
+            const assistantMsg = {
                 role: 'assistant',
                 content: data.message,
                 id: `a-${Date.now()}`,
                 autoSpeak,
-            }])
+            }
+            setMessages(prev => [...prev, assistantMsg])
+            if (autoSpeak && data.message) {
+                const plainText = data.message.replace(/```[\s\S]*?```/g, '').trim()
+                speakText(plainText)
+            }
         } catch {
             setMessages(prev => [...prev, {
                 role: 'assistant',

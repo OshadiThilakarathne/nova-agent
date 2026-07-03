@@ -149,6 +149,12 @@ export default function ChatWindow() {
             </header>
 
             <main className="messages-area">
+                {messages.length === 1 && (
+                    <div className="hero-tagline">
+                        <p className="hero-tagline__main">Sri Lanka's Smartest Shopping Assistant</p>
+                        <p className="hero-tagline__sub">Powered by AI · Built on Kapruka</p>
+                    </div>
+                )}
                 <AnimatePresence initial={false}>
                     {messages.map(msg => <MessageBubble key={msg.id} message={msg} />)}
                     {showPrompts && (
