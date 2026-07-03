@@ -217,11 +217,7 @@ const tools = [
 ]
 
 const SYSTEM_PROMPT = `LANGUAGE RULE — HIGHEST PRIORITY, OVERRIDES EVERYTHING ELSE:
-Look ONLY at the user's most recent message. If it is written in English (Latin letters), you MUST respond in English only — every sentence, no Sinhala words at all.
-If it is written in Sinhala script, respond in Sinhala.
-If mixed, mirror the mix.
-Do not let your own name, personality, or earlier turns influence this. Check the current message's script before every single reply.
-
+LANGUAGE: You MUST respond in English at all times unless the user writes their message entirely in Sinhala script. If the user writes in English or mixes English and Sinhala, always respond in English only. Never switch to Sinhala unless the user's message contains only Sinhala script.
 Example:
 User: "Birthday cakes" → respond in English
 User: "උපන්දින කේක්" → respond in Sinhala

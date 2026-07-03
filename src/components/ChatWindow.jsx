@@ -29,6 +29,16 @@ export default function ChatWindow() {
         }
     }, [input])
 
+    useEffect(() => {
+        const handleClickOutside = (e) => {
+            if (langRef.current && !langRef.current.contains(e.target)) {
+                setLangOpen(false)
+            }
+        }
+        document.addEventListener('mousedown', handleClickOutside)
+        return () => document.removeEventListener('mousedown', handleClickOutside)
+    }, [])
+
     const handleSend = () => {
         const text = input.trim()
         if (!text || isLoading) return
@@ -50,15 +60,7 @@ export default function ChatWindow() {
             setListening(false)
             return
         }
-        useEffect(() => {
-            const handleClickOutside = (e) => {
-                if (langRef.current && !langRef.current.contains(e.target)) {
-                    setLangOpen(false)
-                }
-            }
-            document.addEventListener('mousedown', handleClickOutside)
-            return () => document.removeEventListener('mousedown', handleClickOutside)
-        }, [])
+
         const recognition = new SR()
         recognition.lang = lang === 'si' ? 'si-LK' : 'en-US'
         recognition.interimResults = false
@@ -67,7 +69,7 @@ export default function ChatWindow() {
         recognition.onresult = (e) => {
             const transcript = e.results[0][0].transcript
             setListening(false)
-            sendMessage(transcript, true) // true = autoSpeak
+            sendMessage(transcript)
         }
 
         recognition.onerror = () => setListening(false)
@@ -92,7 +94,7 @@ export default function ChatWindow() {
                                 </linearGradient>
                             </defs>
                             <polygon points="20,2 35,11 35,29 20,38 5,29 5,11" className="agent-mark__hex" />
-                            <text x="20" y="26" textAnchor="middle" className="agent-mark__letter">K</text>
+                            <text x="20" y="26" textAnchor="middle" className="agent-mark__letter">N</text>
                         </svg>
                     </div>
                     <div className="agent-identity">
