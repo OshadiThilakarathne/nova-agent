@@ -171,13 +171,15 @@ export default function ChatWindow() {
                     rows={1}
                     placeholder={lang === 'si' ? 'මොනවද හොයන්නේ?' : 'Ask me anything — gifts, groceries, gadgets...'}
                 />
-                <button
-                    className={`mic-btn ${listening ? 'mic-btn--active' : ''}`}
-                    onClick={toggleMic}
-                    title={listening ? 'Stop listening' : 'Speak'}
-                >
-                    {listening ? <MicOff size={17} /> : <Mic size={17} />}
-                </button>
+                {(window.SpeechRecognition || window.webkitSpeechRecognition) && (
+                    <button
+                        className={`mic-btn ${listening ? 'mic-btn--active' : ''}`}
+                        onClick={toggleMic}
+                        title={listening ? 'Stop listening' : 'Speak'}
+                    >
+                        {listening ? <MicOff size={17} /> : <Mic size={17} />}
+                    </button>
+                )}
                 <button className="send-btn" onClick={handleSend} disabled={!input.trim() || isLoading}>
                     <Send size={17} />
                 </button>
