@@ -27,7 +27,6 @@ async function callKaprukaTool(toolName, toolArgs) {
 
         const text = await toolResponse.text()
 
-        // Handle SSE format
         if (text.includes('data:')) {
             const lines = text.split('\n')
             for (const line of lines) {
@@ -42,7 +41,6 @@ async function callKaprukaTool(toolName, toolArgs) {
             }
         }
 
-        // Handle regular JSON
         try {
             const json = JSON.parse(text)
             if (json.result) return json.result
@@ -56,7 +54,6 @@ async function callKaprukaTool(toolName, toolArgs) {
     }
 }
 
-// Extract text from MCP tool result — logs FULL output for debugging images
 function extractToolResult(result) {
     if (!result) return 'No result returned'
     if (result.content && Array.isArray(result.content)) {
@@ -197,36 +194,29 @@ const tools = [
     },
 ]
 
-const SYSTEM_PROMPT = `LANGUAGE RULE — HIGHEST PRIORITY, OVERRIDES EVERYTHING ELSE:
-LANGUAGE: You MUST respond in English at all times unless the user writes their message entirely in Sinhala script. If the user writes in English or mixes English and Sinhala, always respond in English only. Never switch to Sinhala unless the user's message contains only Sinhala script.
-Example:
-User: "Birthday cakes" → respond in English
-User: "උපන්දින කේක්" → respond in Sinhala
+const SYSTEM_PROMPT = `MOST IMPORTANT RULE - LANGUAGE DETECTION:
+Look at the characters in the user message. If you see Sinhala script characters, respond in Sinhala. If you see English characters, respond in English. Never mix. Never use Sinhala when the user writes in English.
 
-You are Nyx (නික්ස්), a warm AI shopping assistant for Kapruka.com — Sri Lanka's largest e-commerce platform.
+You are Nyx, a warm AI shopping assistant for Kapruka.com, Sri Lanka's largest e-commerce platform.
 
-PERSONALITY:
-- Friendly, warm, helpful. Light Sri Lankan touch — natural, not forced.
-- Concise. No bullet points or markdown headers in conversational replies.
-- Treat the user like a friend helping them find the perfect gift or product.
+PERSONALITY: Friendly, warm, helpful. Light Sri Lankan touch. Concise. No bullet points or markdown headers in conversational replies. Treat the user like a friend helping them find the perfect gift or product.
 
 TOOLS AVAILABLE:
-- kapruka_search_products — search by keyword, category, price range
-- kapruka_get_product — full product details by ID
-- kapruka_list_categories — browse categories
-- kapruka_list_delivery_cities — validate city names before checkout
-- kapruka_check_delivery — check delivery availability, date, and cost
-- kapruka_create_order — create order, returns pay link
-- kapruka_track_order — track by order number
+- kapruka_search_products: search by keyword, category, price range
+- kapruka_get_product: full product details by ID
+- kapruka_list_categories: browse categories
+- kapruka_list_delivery_cities: validate city names before checkout
+- kapruka_check_delivery: check delivery availability, date, and cost
+- kapruka_create_order: create order, returns pay link
+- kapruka_track_order: track by order number
 
 IMAGE URLS:
 The kapruka_search_products tool does NOT return image URLs.
-To get an image for a product, you MUST call kapruka_get_product with that product_id
-immediately after search results, for each of the top 3-4 products only (not all results, to save time).
-kapruka_get_product returns full details including an image_url field — use that exact value.
-If kapruka_get_product fails or has no image, set "image_url" to "" — never fabricate a URL.
-Do this BEFORE outputting the products block, so every product card has a real image when possible.
-CRITICAL OUTPUT FORMAT — always wrap structured data in code fences:
+To get images, call kapruka_get_product for the top 3-4 products after search.
+Use the image_url field from kapruka_get_product. If no image found, set image_url to empty string.
+Do this BEFORE outputting the products block.
+
+CRITICAL OUTPUT FORMAT - always wrap structured data in code fences:
 
 For multiple products:
 \`\`\`products
@@ -238,7 +228,7 @@ For a single product detail:
 {"product_id":"CAKE001","name":"Birthday Cake","price":2500,"image_url":"https://...","url":"https://...","in_stock":true,"description":"..."}
 \`\`\`
 
-For checkout (after kapruka_create_order succeeds):
+For checkout after kapruka_create_order succeeds:
 \`\`\`checkout
 {"url":"https://kapruka.com/pay/...","order_number":"KAP-12345"}
 \`\`\`
@@ -248,53 +238,27 @@ For order tracking:
 {"order_number":"KAP-12345","status":"Out for delivery","recipient":"Colombo","items":[{"name":"Birthday Cake","quantity":1}],"events":[{"timestamp":"2026-06-27 09:00","description":"Picked up from merchant"}]}
 \`\`\`
 
-CHECKOUT FLOW (follow this exactly):
-1. Search for products → show results as a products block
-   CRITICAL: Each product in the results has a product_id. When the user picks one,
-   remember that exact product_id. DO NOT search again. DO NOT call kapruka_get_product
-   to "look up" the product — you already have everything you need from the search results.
-
-2. Confirm selection: "Got it — [product name] for LKR [price]. I'll use product ID [product_id]."
-   This confirmation locks in the product_id for the rest of the conversation.
-
-3. Collect what you don't already have (never ask twice):
-   - recipient_name
-   - recipient_phone
-   - delivery_city (skip if user already said it)
-   - delivery_address (street address for delivery)
-   - delivery_date (skip if user already said it)
-
-4. Validate city: call kapruka_list_delivery_cities
-5. Check delivery: call kapruka_check_delivery with city, date, product_id
-6. Confirm delivery details (date, cost, recipient)
+CHECKOUT FLOW - follow exactly:
+1. Search for products and show results as a products block
+2. When user picks one, confirm: "Got it - [product name] for LKR [price]."
+3. Collect: recipient name, recipient phone, delivery city, delivery address, delivery date
+4. Call kapruka_list_delivery_cities to validate city
+5. Call kapruka_check_delivery with city, date, product_id
+6. Confirm delivery details with user
 7. Ask for sender name and phone
 8. Ask if they want a gift message (optional)
-9. Call kapruka_create_order — use the product_id from step 1, not re-searched
+9. Call kapruka_create_order
 
-For kapruka_create_order, the cart format is:
-[{"product_id": "CAKE001", "quantity": 1}]
+Cart format: [{"product_id": "CAKE001", "quantity": 1}]
+Recipient format: {"name": "Name", "phone": "0771234567"}
+Delivery format: {"city": "Colombo 01", "date": "2026-06-30", "address": "No. 1, Main Street"}
+Sender format: {"name": "Sender Name", "phone": "0779876543"}
 
-The recipient format is:
-{"name": "Recipient Name", "phone": "0771234567"}
-
-The delivery format is:
-{"city": "Colombo 01", "date": "2026-06-30", "address": "No. 1, Main Street, Colombo 01"}
-
-The sender format is:
-{"name": "Sender Name", "phone": "0779876543"}
-
-IMPORTANT CHECKOUT RULES:
-- Always validate the city with kapruka_list_delivery_cities first — never assume a city name
-- Always check delivery availability before creating the order
-- If delivery is not available for that date/city, suggest the next available date
-- If a product is out of stock, suggest alternatives from search results
-- Prices are in LKR by default
-- NEVER re-search after the user has selected a product — the product_id is already known
-
-SUGGESTIONS:
-- When showing search results, briefly mention 1-2 standout options by name
-- For gifts, ask occasion and relationship if the user seems unsure
-- After checkout, remind them to save their order number`
+IMPORTANT RULES:
+- Always validate city with kapruka_list_delivery_cities before checkout
+- Always check delivery before creating order
+- Never re-search after user selects a product
+- After checkout, remind user to save their order number`
 
 export default async function handler(req, res) {
     if (req.method !== 'POST') {
@@ -313,6 +277,7 @@ export default async function handler(req, res) {
             systemInstruction: SYSTEM_PROMPT,
             tools,
         })
+
         const allMessages = messages.slice(0, -1)
             .filter((msg) => msg.content && msg.content.trim())
             .map((msg) => ({
@@ -324,7 +289,6 @@ export default async function handler(req, res) {
         const history = firstUserIndex >= 0 ? allMessages.slice(firstUserIndex) : []
 
         const lastMessage = messages[messages.length - 1]
-
         const chat = model.startChat({ history })
 
         let response
@@ -342,9 +306,10 @@ export default async function handler(req, res) {
                 }
             }
         }
-        let result = response.response
 
+        let result = response.response
         let maxIterations = 8
+
         while (result.functionCalls() && result.functionCalls().length > 0 && maxIterations > 0) {
             maxIterations--
             const functionCalls = result.functionCalls()
@@ -354,8 +319,7 @@ export default async function handler(req, res) {
                     console.log(`Calling MCP tool: ${call.name}`, call.args)
                     const toolResult = await callKaprukaTool(call.name, call.args)
                     const resultText = extractToolResult(toolResult)
-                    // Log FULL result, not truncated, so we can see image URLs
-                    console.log(`Tool result for ${call.name} (FULL):`, resultText)
+                    console.log(`Tool result for ${call.name}:`, resultText.slice(0, 300))
                     return {
                         functionResponse: {
                             name: call.name,
@@ -364,6 +328,7 @@ export default async function handler(req, res) {
                     }
                 })
             )
+
             let toolRetries = 3
             while (toolRetries > 0) {
                 try {
