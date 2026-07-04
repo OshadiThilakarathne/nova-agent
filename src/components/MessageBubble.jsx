@@ -20,10 +20,9 @@ function speak(text) {
     utterance.lang = lang
 
     const voices = window.speechSynthesis.getVoices()
-    const femaleVoice = voices.find(v =>
-        v.lang.startsWith(lang.split('-')[0]) &&
-        /female|woman|girl|zira|samantha|moana|karen|victoria|fiona/i.test(v.name)
-    ) || voices.find(v => v.lang.startsWith(lang.split('-')[0]))
+    const femaleVoice = voices.find(v => v.name === 'Microsoft Zira - English (United States)') ||
+        voices.find(v => v.name === 'Google UK English Female') ||
+        voices.find(v => v.lang.startsWith(lang.split('-')[0]))
 
     if (femaleVoice) utterance.voice = femaleVoice
     window.speechSynthesis.speak(utterance)
@@ -38,10 +37,6 @@ export default function MessageBubble({ message }) {
     const isUser = message.role === 'user'
     const blocks = isUser ? null : parseMessage(message.content)
     const textContent = blocks ? blocks.filter(b => b.type === 'text').map(b => b.content).join(' ') : ''
-
-    useEffect(() => {
-        if (message.autoSpeak && textContent) speak(textContent)
-    }, [])
 
     if (isUser) return (
         <motion.div className="message-row message-row--user"
