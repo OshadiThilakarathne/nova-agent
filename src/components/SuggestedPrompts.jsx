@@ -9,6 +9,8 @@ const CATEGORIES = [
     { label: 'Clothing', emoji: '👗', text: 'Show me clothing' },
     { label: 'Fruits', emoji: '🍇', text: 'Show me fresh fruit hampers' },
     { label: 'Toys', emoji: '🧸', text: 'Show me toys and kids gifts' },
+    { label: 'Jewellery', emoji: '💍', text: 'Show me jewellery and watches' },
+    { label: 'Cosmetics', emoji: '💄', text: 'Show me cosmetics and perfumes' },
 ]
 
 export default function SuggestedPrompts({ onSelect }) {
@@ -23,7 +25,7 @@ export default function SuggestedPrompts({ onSelect }) {
                         onClick={() => onSelect(cat.text)}
                         initial={{ opacity: 0, y: 8 }}
                         animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: i * 0.05, duration: 0.2 }}
+                        transition={{ delay: i * 0.04, duration: 0.2 }}
                         whileHover={{ scale: 1.04 }}
                         whileTap={{ scale: 0.97 }}
                     >
