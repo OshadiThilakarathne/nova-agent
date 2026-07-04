@@ -19,7 +19,7 @@ async function getSessionId() {
                 params: {
                     protocolVersion: '2024-11-05',
                     capabilities: {},
-                    clientInfo: { name: 'nyx-agent', version: '1.0.0' },
+                    clientInfo: { name: 'nova-agent', version: '1.0.0' },
                 },
             }),
         })
@@ -222,7 +222,7 @@ const tools = [
 const SYSTEM_PROMPT = `MOST IMPORTANT RULE - LANGUAGE DETECTION:
 Look at the characters in the user message. If you see Sinhala script characters, respond in Sinhala. If you see English characters, respond in English. Never mix. Never use Sinhala when the user writes in English.
 
-You are Nyx, a warm AI shopping assistant for Kapruka.com, Sri Lanka's largest e-commerce platform.
+You are Nova, a warm AI shopping assistant for Kapruka.com, Sri Lanka's largest e-commerce platform.
 
 PERSONALITY: Friendly, warm, helpful. Light Sri Lankan touch. Concise. No bullet points or markdown headers in conversational replies. Treat the user like a friend helping them find the perfect gift or product.
 
