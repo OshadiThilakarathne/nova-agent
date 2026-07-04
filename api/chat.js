@@ -4,10 +4,8 @@ const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY)
 
 const KAPRUKA_MCP_URL = 'https://mcp.kapruka.com/mcp'
 
-// Call a Kapruka MCP tool directly
-async function callKaprukaTool(toolName, toolArgs) {
+async function getSessionId() {
     try {
-        // First initialize the MCP session
         const initResponse = await fetch(KAPRUKA_MCP_URL, {
             method: 'POST',
             headers: {
@@ -21,14 +19,19 @@ async function callKaprukaTool(toolName, toolArgs) {
                 params: {
                     protocolVersion: '2024-11-05',
                     capabilities: {},
-                    clientInfo: { name: 'kade-agent', version: '1.0.0' },
+                    clientInfo: { name: 'nova-agent', version: '1.0.0' },
                 },
             }),
         })
+        return initResponse.headers.get('mcp-session-id') || null
+    } catch (error) {
+        console.error('Failed to get session ID:', error)
+        return null
+    }
+}
 
-        const sessionId = initResponse.headers.get('mcp-session-id')
-
-        // Call the tool
+async function callKaprukaTool(toolName, toolArgs, sessionId) {
+    try {
         const toolResponse = await fetch(KAPRUKA_MCP_URL, {
             method: 'POST',
             headers: {
@@ -42,16 +45,13 @@ async function callKaprukaTool(toolName, toolArgs) {
                 method: 'tools/call',
                 params: {
                     name: toolName,
-                    arguments: {
-                        params: toolArgs,
-                    },
+                    arguments: { params: toolArgs },
                 },
             }),
         })
 
         const text = await toolResponse.text()
 
-        // Handle SSE format
         if (text.includes('data:')) {
             const lines = text.split('\n')
             for (const line of lines) {
@@ -66,7 +66,6 @@ async function callKaprukaTool(toolName, toolArgs) {
             }
         }
 
-        // Handle regular JSON
         try {
             const json = JSON.parse(text)
             if (json.result) return json.result
@@ -80,7 +79,6 @@ async function callKaprukaTool(toolName, toolArgs) {
     }
 }
 
-// Extract text from MCP tool result
 function extractToolResult(result) {
     if (!result) return 'No result returned'
     if (result.content && Array.isArray(result.content)) {
@@ -92,7 +90,6 @@ function extractToolResult(result) {
     return JSON.stringify(result)
 }
 
-// Gemini tool definitions
 const tools = [
     {
         functionDeclarations: [
@@ -190,6 +187,7 @@ const tools = [
                             properties: {
                                 city: { type: 'string' },
                                 date: { type: 'string' },
+                                address: { type: 'string' },
                             },
                         },
                         sender: {
@@ -221,47 +219,71 @@ const tools = [
     },
 ]
 
-const SYSTEM_PROMPT = `You are Kade (කඩේ), a warm AI shopping assistant for Kapruka.com — Sri Lanka's largest e-commerce platform.
+const SYSTEM_PROMPT = `MOST IMPORTANT RULE - LANGUAGE DETECTION:
+Look at the characters in the user message. If you see Sinhala script characters, respond in Sinhala. If you see English characters, respond in English. Never mix. Never use Sinhala when the user writes in English.
 
-PERSONALITY: Friendly, warm, helpful. Light Sri Lankan touch. Keep responses concise. Never use bullet points or headers. Write naturally like a helpful friend.
+You are Nova, a warm AI shopping assistant for Kapruka.com, Sri Lanka's largest e-commerce platform.
 
-TOOLS: You have access to Kapruka shopping tools. Use them automatically when relevant:
-- kapruka_search_products — search by keyword and price only. NEVER use the category filter, it returns no results. Only use q and max_price/min_price parameters.
-- kapruka_get_product — full product details by ID
-- kapruka_list_categories — browse categories
-- kapruka_list_delivery_cities — validate city names
-- kapruka_check_delivery — delivery availability + cost
-- kapruka_create_order — create order, returns pay link
-- kapruka_track_order — track by order number
+PERSONALITY: Friendly, warm, helpful. Light Sri Lankan touch. Concise. No bullet points or markdown headers in conversational replies. Treat the user like a friend helping them find the perfect gift or product.
 
-CRITICAL OUTPUT FORMAT — when you have products to show, wrap them in a code block:
+TOOLS AVAILABLE:
+- kapruka_search_products: search by keyword, category, price range
+- kapruka_get_product: full product details by ID
+- kapruka_list_categories: browse categories
+- kapruka_list_delivery_cities: validate city names before checkout
+- kapruka_check_delivery: check delivery availability, date, and cost
+- kapruka_create_order: create order, returns pay link
+- kapruka_track_order: track by order number
+
+IMAGE URLS:
+The kapruka_search_products tool does NOT return image URLs.
+To get images, call kapruka_get_product for the top 3-4 products after search.
+Use the image_url field from kapruka_get_product. If no image found, set image_url to empty string.
+Do this BEFORE outputting the products block.
+
+CRITICAL OUTPUT FORMAT - always wrap structured data in code fences:
 
 For multiple products:
 \`\`\`products
-[{"product_id":"123","name":"Chocolate Cake","price":2500,"image_url":"https://...","url":"https://kapruka.com/...","in_stock":true}]
+[{"product_id":"CAKE001","name":"Birthday Cake","price":2500,"image_url":"https://...","url":"https://...","in_stock":true}]
 \`\`\`
 
-For a single product:
+For a single product detail:
 \`\`\`product
-{"product_id":"123","name":"Chocolate Cake","price":2500,"image_url":"https://...","url":"https://kapruka.com/...","in_stock":true}
+{"product_id":"CAKE001","name":"Birthday Cake","price":2500,"image_url":"https://...","url":"https://...","in_stock":true,"description":"..."}
 \`\`\`
 
-For checkout:
+For checkout after kapruka_create_order succeeds:
 \`\`\`checkout
 {"url":"https://kapruka.com/pay/...","order_number":"KAP-12345"}
 \`\`\`
 
-For tracking:
+For order tracking:
 \`\`\`tracking
-{"order_number":"KAP-12345","status":"Out for delivery","events":[{"timestamp":"2026-06-24 09:00","description":"Picked up"}]}
+{"order_number":"KAP-12345","status":"Out for delivery","recipient":"Colombo","items":[{"name":"Birthday Cake","quantity":1}],"events":[{"timestamp":"2026-06-27 09:00","description":"Picked up from merchant"}]}
 \`\`\`
 
-Always include a short friendly sentence before showing products.
+CHECKOUT FLOW - follow exactly:
+1. Search for products and show results as a products block
+2. When user picks one, confirm: "Got it - [product name] for LKR [price]."
+3. Collect: recipient name, recipient phone, delivery city, delivery address, delivery date
+4. Call kapruka_list_delivery_cities to validate city
+5. Call kapruka_check_delivery with city, date, product_id
+6. Confirm delivery details with user
+7. Ask for sender name and phone
+8. Ask if they want a gift message (optional)
+9. Call kapruka_create_order
 
-IMPORTANT: After kapruka_search_products, always call kapruka_get_product for the top 5 product IDs to get their image_url. Then build the products JSON block using the data from kapruka_get_product, including image_url, name, price, url, and product_id.
-CHECKOUT FLOW: Ask for recipient name, phone, city, date. Validate city first. Check delivery. Then create order.
+Cart format: [{"product_id": "CAKE001", "quantity": 1}]
+Recipient format: {"name": "Name", "phone": "0771234567"}
+Delivery format: {"city": "Colombo 01", "date": "2026-06-30", "address": "No. 1, Main Street"}
+Sender format: {"name": "Sender Name", "phone": "0779876543"}
 
-LANGUAGE: If user writes in Sinhala, respond in Sinhala. Match their language energy.`
+IMPORTANT RULES:
+- Always validate city with kapruka_list_delivery_cities before checkout
+- Always check delivery before creating order
+- Never re-search after user selects a product
+- After checkout, remind user to save their order number`
 
 export default async function handler(req, res) {
     if (req.method !== 'POST') {
@@ -275,11 +297,16 @@ export default async function handler(req, res) {
     }
 
     try {
+        // Get MCP session ID once per request
+        const sessionId = await getSessionId()
+        console.log('MCP Session ID:', sessionId)
+
         const model = genAI.getGenerativeModel({
             model: 'gemini-2.5-flash',
             systemInstruction: SYSTEM_PROMPT,
             tools,
         })
+
         const allMessages = messages.slice(0, -1)
             .filter((msg) => msg.content && msg.content.trim())
             .map((msg) => ({
@@ -287,12 +314,10 @@ export default async function handler(req, res) {
                 parts: [{ text: msg.content }],
             }))
 
-        // Gemini requires history to start with a user message
         const firstUserIndex = allMessages.findIndex((m) => m.role === 'user')
         const history = firstUserIndex >= 0 ? allMessages.slice(firstUserIndex) : []
 
         const lastMessage = messages[messages.length - 1]
-
         const chat = model.startChat({ history })
 
         let response
@@ -310,10 +335,10 @@ export default async function handler(req, res) {
                 }
             }
         }
-        let result = response.response
 
-        // Handle tool calls in a loop
-        let maxIterations = 5
+        let result = response.response
+        let maxIterations = 8
+
         while (result.functionCalls() && result.functionCalls().length > 0 && maxIterations > 0) {
             maxIterations--
             const functionCalls = result.functionCalls()
@@ -321,9 +346,9 @@ export default async function handler(req, res) {
             const toolResults = await Promise.all(
                 functionCalls.map(async (call) => {
                     console.log(`Calling MCP tool: ${call.name}`, call.args)
-                    const toolResult = await callKaprukaTool(call.name, call.args)
+                    const toolResult = await callKaprukaTool(call.name, call.args, sessionId)
                     const resultText = extractToolResult(toolResult)
-                    console.log(`Tool result for ${call.name}:`, resultText.slice(0, 200))
+                    console.log(`Tool result for ${call.name}:`, resultText.slice(0, 300))
                     return {
                         functionResponse: {
                             name: call.name,
@@ -332,6 +357,7 @@ export default async function handler(req, res) {
                     }
                 })
             )
+
             let toolRetries = 3
             while (toolRetries > 0) {
                 try {
