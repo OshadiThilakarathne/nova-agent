@@ -4,9 +4,9 @@ const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY)
 
 const KAPRUKA_MCP_URL = 'https://mcp.kapruka.com/mcp'
 
-async function callKaprukaTool(toolName, toolArgs) {
+async function getSessionId() {
     try {
-        const toolResponse = await fetch(KAPRUKA_MCP_URL, {
+        const initResponse = await fetch(KAPRUKA_MCP_URL, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -15,12 +15,37 @@ async function callKaprukaTool(toolName, toolArgs) {
             body: JSON.stringify({
                 jsonrpc: '2.0',
                 id: 1,
+                method: 'initialize',
+                params: {
+                    protocolVersion: '2024-11-05',
+                    capabilities: {},
+                    clientInfo: { name: 'nyx-agent', version: '1.0.0' },
+                },
+            }),
+        })
+        return initResponse.headers.get('mcp-session-id') || null
+    } catch (error) {
+        console.error('Failed to get session ID:', error)
+        return null
+    }
+}
+
+async function callKaprukaTool(toolName, toolArgs, sessionId) {
+    try {
+        const toolResponse = await fetch(KAPRUKA_MCP_URL, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json, text/event-stream',
+                ...(sessionId ? { 'mcp-session-id': sessionId } : {}),
+            },
+            body: JSON.stringify({
+                jsonrpc: '2.0',
+                id: 2,
                 method: 'tools/call',
                 params: {
                     name: toolName,
-                    arguments: {
-                        params: toolArgs,
-                    },
+                    arguments: { params: toolArgs },
                 },
             }),
         })
@@ -272,6 +297,10 @@ export default async function handler(req, res) {
     }
 
     try {
+        // Get MCP session ID once per request
+        const sessionId = await getSessionId()
+        console.log('MCP Session ID:', sessionId)
+
         const model = genAI.getGenerativeModel({
             model: 'gemini-2.5-flash',
             systemInstruction: SYSTEM_PROMPT,
@@ -317,7 +346,7 @@ export default async function handler(req, res) {
             const toolResults = await Promise.all(
                 functionCalls.map(async (call) => {
                     console.log(`Calling MCP tool: ${call.name}`, call.args)
-                    const toolResult = await callKaprukaTool(call.name, call.args)
+                    const toolResult = await callKaprukaTool(call.name, call.args, sessionId)
                     const resultText = extractToolResult(toolResult)
                     console.log(`Tool result for ${call.name}:`, resultText.slice(0, 300))
                     return {
