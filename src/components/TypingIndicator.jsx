@@ -10,7 +10,7 @@ export default function TypingIndicator() {
             transition={{ duration: 0.2 }}
         >
             <div className="typing-bubble">
-                <span className="typing-label">Nyx is searching</span>
+                <span className="typing-label">Nova is searching</span>
                 <div className="typing-dots">
                     {[0, 1, 2].map((i) => (
                         <motion.span
