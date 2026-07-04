@@ -11,39 +11,49 @@ function detectSinhala(text) {
     return /[\u0D80-\u0DFF]/.test(text)
 }
 
-function getFemaleVoice(lang) {
+function getBestVoice(isSinhala) {
     const voices = window.speechSynthesis.getVoices()
-    // Try to find a female voice for the language
-    const femaleKeywords = ['female', 'woman', 'girl', 'zira', 'hazel', 'susan', 'karen', 'samantha', 'victoria', 'moira', 'fiona']
-    const langVoices = voices.filter(v => v.lang.startsWith(lang))
-    const femaleVoice = langVoices.find(v =>
-        femaleKeywords.some(k => v.name.toLowerCase().includes(k))
-    )
-    return femaleVoice || langVoices[0] || voices.find(v => v.lang.startsWith('en')) || null
+
+    if (isSinhala) {
+        const sinhalaVoice = voices.find(v => v.lang.startsWith('si'))
+        if (sinhalaVoice) return { voice: sinhalaVoice, lang: 'si-LK' }
+    }
+
+    // Priority female voices — exact names from your browser
+    const femalePreference = [
+        'Google UK English Female',
+        'Microsoft Zira',
+    ]
+
+    for (const name of femalePreference) {
+        const voice = voices.find(v => v.name === name)
+        if (voice) return { voice, lang: voice.lang }
+    }
+
+    return { voice: voices[0] || null, lang: 'en-US' }
 }
 
 function speak(text) {
     window.speechSynthesis.cancel()
     const isSinhala = detectSinhala(text)
-    const lang = isSinhala ? 'si' : 'en'
-
     const utterance = new SpeechSynthesisUtterance(text)
-    utterance.rate = 1.05
-    utterance.pitch = 1.1
+    utterance.rate = 1.0
+    utterance.pitch = 1.2
 
-    // Load voices and pick female
-    const trySpeak = () => {
-        const voice = getFemaleVoice(lang)
+    const doSpeak = () => {
+        const { voice, lang } = getBestVoice(isSinhala)
         if (voice) utterance.voice = voice
-        utterance.lang = isSinhala ? 'si-LK' : 'en-US'
+        utterance.lang = lang
         window.speechSynthesis.speak(utterance)
     }
 
-    // Voices may not be loaded yet
     if (window.speechSynthesis.getVoices().length === 0) {
-        window.speechSynthesis.onvoiceschanged = trySpeak
+        window.speechSynthesis.onvoiceschanged = () => {
+            window.speechSynthesis.onvoiceschanged = null
+            doSpeak()
+        }
     } else {
-        trySpeak()
+        doSpeak()
     }
 }
 
@@ -55,7 +65,9 @@ export default function MessageBubble({ message }) {
         : ''
 
     useEffect(() => {
-        if (message.autoSpeak && textContent) speak(textContent)
+        if (message.autoSpeak && textContent) {
+            setTimeout(() => speak(textContent), 300)
+        }
     }, [])
 
     if (isUser) return (
@@ -83,7 +95,10 @@ export default function MessageBubble({ message }) {
                             <span>{block.content}</span>
                             <button
                                 className="voice-btn"
-                                onClick={() => speak(block.content)}
+                                onClick={() => {
+                                    window.speechSynthesis.cancel()
+                                    setTimeout(() => speak(block.content), 100)
+                                }}
                                 title="Read aloud"
                                 aria-label="Read message aloud"
                             >
